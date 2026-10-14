@@ -11,12 +11,12 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/react": "^4.2.1",
-    "@astrojs/vue": "^5.0.7",
+    "@astrojs/react": "4.4.0",
+    "@astrojs/vue": "5.1.1",
     "@tailwindcss/vite": "^4.0.13",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
-    "astro": "^5.4.3",
+    "astro": "5.14.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "rust-utility-tools": "file:./rust-src/pkg",

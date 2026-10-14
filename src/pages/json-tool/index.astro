@@ -1,0 +1,10 @@
+---
+import "../../styles/global.css";
+
+import JSONToolLayout from "../../layouts/JSONToolLayout.astro";
+import HomePage from "../../components/json-tool/HomePage.vue";
+---
+
+<JSONToolLayout>
+  <HomePage client:load />
+</JSONToolLayout>

@@ -23,6 +23,10 @@ const links = [
     name: "UUID Generator (v4, v7)",
     href: "/uuid-generator",
   },
+  {
+    name: "JSON Formatter & Validator",
+    href: "/json-tool",
+  },
 ];
 </script>
 
