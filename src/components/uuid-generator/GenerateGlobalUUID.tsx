@@ -34,9 +34,9 @@ const GenerateGlobalUUID = ({ onClickCopy, onUuidVersionChange }: Props) => {
   const [uuidVersion, setUuidVersion] = useState("V4");
   const [generateTime, setGenerateTime] = useState<Date | null>(null);
 
-  const generateGlobalUUID = () => {
+  const generateGlobalUUID = (version: string = uuidVersion) => {
     const now = new Date();
-    setGlobalUUID(uuid_generate(uuidVersion, now));
+    setGlobalUUID(uuid_generate(version, now));
     setGenerateTime(now);
   };
 
@@ -61,14 +61,16 @@ const GenerateGlobalUUID = ({ onClickCopy, onUuidVersionChange }: Props) => {
           <select
             className="outline-none px-2"
             name="select"
+            value={uuidVersion}
             onChange={(e) => {
               setUuidVersion(e.target.value);
+              generateGlobalUUID(e.target.value);
               if (onUuidVersionChange) onUuidVersionChange(e.target.value);
             }}
           >
             {Object.values(UUID_VERSION).map((item) => {
               return (
-                <option value={item} selected={uuidVersion === item}>
+                <option key={item} value={item}>
                   Version: {item.toLowerCase()}
                 </option>
               );
@@ -78,7 +80,7 @@ const GenerateGlobalUUID = ({ onClickCopy, onUuidVersionChange }: Props) => {
         <div>
           <button
             className="cursor-pointer border border-white rounded-full px-4"
-            onClick={generateGlobalUUID}
+            onClick={() => generateGlobalUUID()}
           >
             Refresh
           </button>
