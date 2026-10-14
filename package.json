@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "build:rust": "cd rust-src && wasm-pack build --target web",
+    "build:rust": "cd rust-src && wasm-pack build --target web && rm -f pkg/.gitignore",
     "test:rust": "cd rust-src && cargo test",
     "preview": "astro preview",
     "astro": "astro"

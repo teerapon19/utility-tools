@@ -1,0 +1,15 @@
+{
+  "name": "rust-utility-tools",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "rust_utility_tools_bg.wasm",
+    "rust_utility_tools.js",
+    "rust_utility_tools.d.ts"
+  ],
+  "main": "rust_utility_tools.js",
+  "types": "rust_utility_tools.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
