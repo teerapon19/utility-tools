@@ -15,7 +15,7 @@
       <button :class="buttonClass" aria-label="Next month" @click="changeMonth(1)">›</button>
     </nav>
     <div class="grid grid-cols-7 gap-1 sm:gap-2">
-      <span v-for="[day] in days" :key="day" class="text-center text-xs sm:text-sm mb-1">{{ day }}</span>
+      <span v-for="day in weekdayNames" :key="day" class="text-center text-xs sm:text-sm mb-1">{{ day }}</span>
       <div v-for="n in padding" :key="`blank-${n}`" aria-hidden="true" />
       <button v-for="entry in entries" :key="entry.key" class="min-w-0 min-h-12 border p-1 sm:p-3 text-center cursor-pointer rounded-sm"
         :class="[entry.total && entry.done === entry.total ? 'bg-white text-black border-white' : entry.done ? 'bg-white/25 border-white' : 'border-white/30', entry.key === dateKey(selectedDate) ? 'outline-2 outline-white outline-offset-2' : '']"
@@ -40,10 +40,11 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { days } from './plan';
+import { weekdayNames, planForWeek, type ScheduleChange } from './plan';
 const props = defineProps<{
   weeks: Record<string, Record<string, { sets: number[]; weight: string }>>;
   selectedDate: Date;
+  schedules: ScheduleChange[];
 }>();
 const emit = defineEmits<{ select: [date: Date] }>();
 const buttonClass = 'cursor-pointer border border-white rounded-full min-h-11 min-w-11 px-3 text-sm hover:bg-white/10';
@@ -61,6 +62,7 @@ function progress(date: Date) {
   const monday = new Date(date);
   monday.setDate(monday.getDate() - day);
   const week = props.weeks[`train-v1-${dateKey(monday)}`] || {};
+  const days = planForWeek(dateKey(monday), props.schedules);
   const total = days[day][2].reduce((sum, [, count]) => sum + count, 0);
   const done = days[day][2].reduce((sum, [id]) => sum + (week[`${day}-${id}`]?.sets.length || 0), 0);
   return { date, key: dateKey(date), total, done };
@@ -77,11 +79,11 @@ const bestStreak = computed(() => {
   for (const key of Object.keys(props.weeks)) {
     const monday = new Date(`${key.slice(9)}T12:00:00`);
     if (!Number.isFinite(monday.getTime()) || monday.getDay() !== 1) continue;
-    for (let day = 2; day < 7; day++) {
+    for (let day = 0; day < 7; day++) {
       const date = new Date(monday);
       date.setDate(date.getDate() + day);
       const entry = progress(date);
-      if (date <= today && entry.done === entry.total) completed.push(date);
+      if (date <= today && entry.total > 0 && entry.done === entry.total) completed.push(date);
     }
   }
   completed.sort((a, b) => a.getTime() - b.getTime());
@@ -89,7 +91,7 @@ const bestStreak = computed(() => {
   for (const date of completed) {
     const next = previous && new Date(previous);
     if (next) {
-      do { next.setDate(next.getDate() + 1); } while ([1, 2].includes(next.getDay()));
+      do { next.setDate(next.getDate() + 1); } while (progress(next).total === 0);
     }
     streak = next && dateKey(next) === dateKey(date) ? streak + 1 : 1;
     best = Math.max(best, streak);

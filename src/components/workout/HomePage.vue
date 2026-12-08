@@ -1,7 +1,10 @@
 <template>
   <main class="px-5 sm:px-15 pt-5 pb-10">
     <h1 class="text-3xl sm:text-5xl mb-5 font-bold">Workout Plan &amp; Tracker</h1>
-    <p class="mb-5">Muscle-building plan · Wed–Sun / Rest Mon–Tue</p>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-5">
+      <p>Muscle-building plan · Rest {{ days.filter(day => !day[2].length).map(day => day[0]).join(" / ") }}</p>
+      <button class="underline text-sm cursor-pointer min-h-11" aria-haspopup="dialog" @click="openSettings">Settings</button>
+    </div>
 
     <section class="border-y border-white/25 py-3 mb-6" aria-label="Weekly summary">
       <div class="flex items-center justify-between gap-3 text-sm">
@@ -11,7 +14,26 @@
       <progress class="w-full h-1 mt-2 block" :value="weeklyPercent" max="100" aria-label="Weekly progress" />
     </section>
 
-    <ProgressCalendar :weeks="history" :selected-date="selectedDate" @select="selectDate" />
+    <dialog ref="settingsDialog" aria-labelledby="rest-settings-title" class="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto border border-white/30 bg-black text-white p-5 backdrop:bg-black/80" @click="closeSettingsBackdrop">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="rest-settings-title" class="text-xl font-bold">Rest-day settings</h2>
+        <button :class="[buttonClass, 'min-h-11']" @click="settingsDialog?.close()">Close</button>
+      </div>
+      <p class="text-sm text-white/65 mt-3">Choose two rest days. The five workouts fill the other days in order, Monday to Sunday. Changes start next week ({{ nextWeek }}); earlier weeks keep their schedule.</p>
+      <fieldset class="flex flex-wrap gap-2 my-3">
+        <legend class="sr-only">Choose two rest days</legend>
+        <label v-for="(day, i) in weekdayNames" :key="day" class="flex items-center gap-2 border border-white/30 px-3 min-h-11 cursor-pointer">
+          <input v-model="draftRestDays" type="checkbox" :value="i" />{{ day }}
+        </label>
+      </fieldset>
+      <div class="flex flex-wrap gap-3 items-center">
+        <button :class="buttonClass" :disabled="!validRestDays(draftRestDays)" @click="saveRestDays">Save rest days</button>
+        <button :class="buttonClass" @click="draftRestDays = [0, 1]">Monday &amp; Tuesday</button>
+        <span class="text-sm text-white/65" role="status">{{ settingsStatus || `${draftRestDays.length}/2 rest days selected` }}</span>
+      </div>
+    </dialog>
+
+    <ProgressCalendar :schedules="schedules" :weeks="history" :selected-date="selectedDate" @select="selectDate" />
 
     <nav class="flex items-center justify-between gap-3 mb-5" aria-label="Select week">
       <button :class="buttonClass" aria-label="Previous week" @click="changeWeek(-1)">‹</button>
@@ -90,7 +112,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { days, ex, demoVideos } from './plan';
+import { ex, demoVideos, weekdayNames, planForWeek, restDaysForWeek, validRestDays, type ScheduleChange } from './plan';
 import ProgressCalendar from './ProgressCalendar.vue';
 
 const buttonClass = 'cursor-pointer border border-white rounded-full px-4 py-1 transition-all duration-300 ease-in-out disabled:opacity-40 disabled:cursor-not-allowed';
@@ -102,6 +124,38 @@ const storageOK = ref(true);
 const memory: Record<string, Week> = {};
 const data = ref<Week>({});
 const history = ref<Record<string, Week>>({});
+const schedules = ref<ScheduleChange[]>([]);
+try {
+  const stored = JSON.parse(localStorage.getItem('train-schedules-v1') || '[]');
+  if (Array.isArray(stored)) schedules.value = stored.filter(change => change && typeof change.week === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(change.week) && validRestDays(change.restDays));
+} catch { /* Use the default Monday/Tuesday schedule. */ }
+const nextWeek = (() => {
+  const date = new Date();
+  date.setDate(date.getDate() - (date.getDay() + 6) % 7 + 7);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+})();
+const draftRestDays = ref([...restDaysForWeek(nextWeek, schedules.value)]);
+const settingsStatus = ref('');
+const settingsDialog = ref<HTMLDialogElement>();
+function openSettings() {
+  draftRestDays.value = [...restDaysForWeek(nextWeek, schedules.value)];
+  settingsStatus.value = '';
+  settingsDialog.value?.showModal();
+}
+function closeSettingsBackdrop(event: MouseEvent) {
+  if (event.target !== settingsDialog.value) return;
+  const bounds = settingsDialog.value.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) settingsDialog.value.close();
+}
+function saveRestDays() {
+  if (!validRestDays(draftRestDays.value)) return;
+  schedules.value = [...schedules.value.filter(change => change.week !== nextWeek), { week: nextWeek, restDays: [...draftRestDays.value].sort() }];
+  try {
+    localStorage.setItem('train-schedules-v1', JSON.stringify(schedules.value));
+    settingsStatus.value = `Saved. Starts ${nextWeek}.`;
+  } catch { settingsStatus.value = 'Applied for this visit only; browser storage is unavailable.'; }
+}
+
 const start = computed(() => {
   const date = new Date();
   date.setHours(12, 0, 0, 0);
@@ -112,6 +166,7 @@ const storageKey = computed(() => {
   const d = start.value;
   return `train-v1-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 });
+const days = computed(() => planForWeek(storageKey.value.slice(9), schedules.value));
 const weekLabel = computed(() => {
   const end = new Date(start.value);
   end.setDate(end.getDate() + 6);
@@ -124,12 +179,12 @@ function load() {
     try { raw = JSON.parse(localStorage.getItem(storageKey.value) || '{}'); }
     catch { storageOK.value = false; }
   }
-  data.value = normalizeWeek(raw);
+  data.value = normalizeWeek(raw, storageKey.value);
   history.value[storageKey.value] = data.value;
 }
-function normalizeWeek(raw: any): Week {
+function normalizeWeek(raw: any, key: string): Week {
   const clean: Week = {};
-  days.forEach(([, , exercises], day) => exercises.forEach(([id, count]) => {
+  planForWeek(key.slice(9), schedules.value).forEach(([, , exercises], day) => exercises.forEach(([id, count]) => {
     const value = raw?.[`${day}-${id}`];
     if (!value || !Array.isArray(value.sets)) return;
     clean[`${day}-${id}`] = {
@@ -149,7 +204,7 @@ try {
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i)!;
     if (!/^train-v1-\d{4}-\d{2}-\d{2}$/.test(key)) continue;
-    try { history.value[key] = normalizeWeek(JSON.parse(localStorage.getItem(key) || '{}')); }
+    try { history.value[key] = normalizeWeek(JSON.parse(localStorage.getItem(key) || '{}'), key); }
     catch { /* Ignore a damaged week while preserving other history. */ }
   }
 } catch { storageOK.value = false; }
@@ -169,12 +224,12 @@ function selectDate(date: Date) {
   offset.value = Math.round((utc(date) - utc(base) - selected.value * 86400000) / 604800000);
   load();
 }
-const items = computed(() => days[selected.value][2]);
+const items = computed(() => days.value[selected.value][2]);
 const record = (day: number, id: string): Log => data.value[`${day}-${id}`] || { sets: [], weight: '' };
-const total = (day: number) => days[day][2].reduce((sum, [, count]) => sum + count, 0);
-const done = (day: number) => days[day][2].reduce((sum, [id]) => sum + record(day, id).sets.length, 0);
-const weeklyTotal = days.reduce((sum, _, day) => sum + total(day), 0);
-const weeklyPercent = computed(() => Math.round(days.reduce((sum, _, day) => sum + done(day), 0) / weeklyTotal * 100));
+const total = (day: number) => days.value[day][2].reduce((sum, [, count]) => sum + count, 0);
+const done = (day: number) => days.value[day][2].reduce((sum, [id]) => sum + record(day, id).sets.length, 0);
+const weeklyTotal = computed(() => days.value.reduce((sum, _, day) => sum + total(day), 0));
+const weeklyPercent = computed(() => Math.round(days.value.reduce((sum, _, day) => sum + done(day), 0) / weeklyTotal.value * 100));
 function update(id: string, log: Log) { data.value[`${selected.value}-${id}`] = log; save(); }
 function toggleSet(id: string, n: number) {
   const log = record(selected.value, id);

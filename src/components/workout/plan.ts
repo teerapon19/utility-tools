@@ -32,3 +32,18 @@ const A: ExerciseSet[] =[['bench',3,'8–12'],['chest',2,'10–12'],['lat',3,'10
 const B: ExerciseSet[] =[['bench',3,'8–12'],['row',4,'10–12'],['lat',2,'10–12'],['curl',3,'10–12'],['tri',3,'10–12'],['rear',3,'12–15'],['lateral',3,'12–15']];
 const L: ExerciseSet[] =[['squat',4,'8–12'],['rdl',3,'8–12'],['legcurl',3,'10–12'],['calf',3,'12–20'],['abs',3,'12–15']];
 export const days: [string, string, ExerciseSet[]][] =[['Mon','Rest',[]],['Tue','Rest',[]],['Wed','Upper A',A],['Thu','Lower',L],['Fri','Upper B',B],['Sat','Lower',L],['Sun','Upper A',A]];
+
+export const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export type ScheduleChange = { week: string; restDays: number[] };
+export function validRestDays(value: unknown): value is number[] {
+  return Array.isArray(value) && value.length === 2 && new Set(value).size === 2 && value.every(n => Number.isInteger(n) && n >= 0 && n < 7);
+}
+export function restDaysForWeek(week: string, changes: ScheduleChange[]) {
+  return [...changes].sort((a, b) => a.week.localeCompare(b.week)).filter(change => change.week <= week).at(-1)?.restDays || [0, 1];
+}
+export function planForWeek(week: string, changes: ScheduleChange[]): typeof days {
+  const rest = restDaysForWeek(week, changes);
+  const workouts: [string, ExerciseSet[]][] = [['Upper A', A], ['Lower', L], ['Upper B', B], ['Lower', L], ['Upper A', A]];
+  let index = 0;
+  return weekdayNames.map((day, i) => rest.includes(i) ? [day, 'Rest', []] : [day, ...workouts[index++]]);
+}
