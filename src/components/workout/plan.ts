@@ -1,0 +1,34 @@
+export type ExerciseSet = [string, number, string];
+export const ex: Record<string, string[]> ={
+ bench:['Bench Press','Chest · Front delts · Triceps','Barbell_Bench_Press_-_Medium_Grip','Plant your feet, retract your shoulder blades and lower the bar toward your chest with control.','bench'],
+ chest:['Standing Cable Chest Press','Chest · Front delts · Triceps','Standing_Cable_Chest_Press','Set the pulleys at chest height. Use a staggered stance, brace your core, press forward and return slowly.','chest'],
+ lat:['Wide Grip Lat Pulldown','Back · Biceps','Wide-Grip_Lat_Pulldown','Pull the bar toward your upper chest. Avoid pulling behind your neck or swinging your torso.','lat'],
+ row:['Narrow Grip Seated Row','Back · Biceps','Seated_Cable_Rows','Pull the handle toward your abdomen, keeping your elbows close and avoiding excessive torso movement.','row'],
+ curl:['Barbell Curl','Biceps','Barbell_Curl','Keep your elbows close to your torso and avoid swinging your hips.','curl'],
+ tri:['Triceps Pushdown','Triceps','Triceps_Pushdown','Keep your elbows by your sides and extend them downward with control.','tri'],
+ rear:['Seated Dumbbell Rear Delt Raise','Rear delts','Seated_Bent-Over_Rear_Delt_Raise','Sit and hinge forward at the hips, keep a neutral back and raise your arms out to the sides.','rear'],
+ lateral:['Dumbbell Lateral Raise','Side delts','Side_Lateral_Raise','Stand upright and raise your arms to shoulder height with a slight bend in your elbows.','lateral'],
+ squat:['Barbell Squat','Quads · Glutes','Barbell_Squat','Brace your core and keep your knees tracking in the same direction as your toes.','squat'],
+ rdl:['Romanian Deadlift','Hamstrings · Glutes','Romanian_Deadlift','Push your hips back with a slight knee bend and keep the bar close to your legs.','rdl'],
+ legcurl:['Leg Curl','Hamstrings','Lying_Leg_Curls','Bend your knees to curl the pad toward your glutes without lifting your hips.','legcurl'],
+ calf:['Standing Dumbbell Calf Raise','Calves','Standing_Dumbbell_Calf_Raise','Hold dumbbells at your sides on a flat surface or stable platform. Raise your heels, hold for one second and lower slowly.','calf'],
+ abs:['Leg Raises on Bench','Abs · Hip flexors','Flat_Bench_Lying_Leg_Raise','Keep your pelvis tucked, avoid arching your lower back and lower your legs only as far as you can control.','abs']};
+export const demoVideos: Record<string, string> ={
+  "bench": "https://www.muscleandstrength.com/exercises/barbell-bench-press.html",
+  "chest": "https://www.youtube.com/watch?v=u74FbPhR8iE",
+  "lat": "https://www.muscleandstrength.com/node/49064",
+  "row": "https://cdn.muscleandstrength.com/exercises/seated-row.html",
+  "curl": "https://www.muscleandstrength.com/node/3569",
+  "tri": "https://www.muscleandstrength.com/exercises/tricep-extension.html",
+  "rear": "https://www.youtube.com/watch?v=XO9Y7fyvALg",
+  "lateral": "https://www.muscleandstrength.com/exercises/dumbbell-lateral-raise.html",
+  "squat": "https://cdn.muscleandstrength.com/exercises/squat.html",
+  "rdl": "https://www.muscleandstrength.com/exercises/romanian-deadlift",
+  "legcurl": "https://cdn.muscleandstrength.com/exercises/leg-curl.html",
+  "calf": "https://www.youtube.com/watch?v=xzhX4SQEMvM",
+  "abs": "https://www.muscleandstrength.com/exercises/lying-bench-leg-raise.html"
+};
+const A: ExerciseSet[] =[['bench',3,'8–12'],['chest',2,'10–12'],['lat',3,'10–12'],['curl',3,'10–12'],['tri',3,'10–12'],['rear',3,'12–15'],['lateral',3,'12–15']];
+const B: ExerciseSet[] =[['bench',3,'8–12'],['row',4,'10–12'],['lat',2,'10–12'],['curl',3,'10–12'],['tri',3,'10–12'],['rear',3,'12–15'],['lateral',3,'12–15']];
+const L: ExerciseSet[] =[['squat',4,'8–12'],['rdl',3,'8–12'],['legcurl',3,'10–12'],['calf',3,'12–20'],['abs',3,'12–15']];
+export const days: [string, string, ExerciseSet[]][] =[['Mon','Rest',[]],['Tue','Rest',[]],['Wed','Upper A',A],['Thu','Lower',L],['Fri','Upper B',B],['Sat','Lower',L],['Sun','Upper A',A]];

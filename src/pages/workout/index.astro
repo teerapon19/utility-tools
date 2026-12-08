@@ -1,0 +1,9 @@
+---
+import "../../styles/global.css";
+import WorkoutLayout from "../../layouts/WorkoutLayout.astro";
+import HomePage from "../../components/workout/HomePage.vue";
+---
+
+<WorkoutLayout>
+  <HomePage client:only="vue" />
+</WorkoutLayout>

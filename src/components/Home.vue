@@ -27,6 +27,10 @@ const links = [
     name: "JSON Formatter & Validator",
     href: "/json-tool",
   },
+  {
+    name: "Workout Plan & Tracker",
+    href: "/workout",
+  },
 ];
 </script>
 

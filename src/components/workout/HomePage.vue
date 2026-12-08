@@ -1,0 +1,179 @@
+<template>
+  <main class="px-5 sm:px-15 pt-5 pb-10">
+    <h1 class="text-3xl sm:text-5xl mb-5 font-bold">Workout Plan &amp; Tracker</h1>
+    <p class="mb-5">Muscle-building plan · Wed–Sun / Rest Mon–Tue</p>
+
+    <div class="grid grid-cols-3 gap-3 border border-white p-5 mb-5">
+      <div><strong class="block text-3xl">5</strong><span class="text-sm">Training days / week</span></div>
+      <div><strong class="block text-3xl">{{ weeklyTotal }}</strong><span class="text-sm">Planned sets</span></div>
+      <div><strong class="block text-3xl">{{ weeklyPercent }}%</strong><span class="text-sm">Weekly progress</span></div>
+    </div>
+
+    <nav class="flex items-center justify-between gap-3 mb-5" aria-label="Select week">
+      <button :class="buttonClass" aria-label="Previous week" @click="changeWeek(-1)">‹</button>
+      <span class="text-center text-sm sm:text-base">{{ weekLabel }}</span>
+      <button :class="buttonClass" aria-label="Next week" @click="changeWeek(1)">›</button>
+    </nav>
+    <nav class="grid grid-cols-7 gap-1 sm:gap-3 mb-5" aria-label="Select training day">
+      <button v-for="([day, plan], i) in days" :key="day"
+        class="border border-white py-3 cursor-pointer min-w-0"
+        :class="selected === i ? 'bg-white text-black' : 'hover:bg-white/10'"
+        :aria-pressed="selected === i" @click="selected = i">
+        <strong class="block text-sm sm:text-base">{{ day }}</strong>
+        <span class="block text-[10px] sm:text-sm">{{ plan }}</span>
+        <span class="block text-xs mt-1">{{ total(i) ? `${done(i)}/${total(i)}` : '—' }}</span>
+      </button>
+    </nav>
+
+    <p v-if="!storageOK" class="mb-5 text-yellow-300" role="status">Browser storage is unavailable. Logs will last only for this visit.</p>
+
+    <section v-if="!items.length" class="border border-white p-5">
+      <h2 class="text-3xl mb-3">Rest and recover</h2>
+      <p>{{ days[selected][0] }} · Enjoy a light walk or gentle stretching, eat enough protein and get 7–9 hours of sleep.</p>
+    </section>
+    <section v-else>
+      <div class="flex justify-between items-end gap-3 mb-3">
+        <div><p class="text-sm">{{ days[selected][0] }} · {{ items.length }} exercises</p><h2 class="text-3xl font-bold">{{ days[selected][1] }}</h2></div>
+        <span aria-live="polite">{{ done(selected) }} / {{ total(selected) }} sets</span>
+      </div>
+      <progress class="w-full h-2 mb-5" :value="done(selected)" :max="total(selected)" aria-label="Daily completed sets" />
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <article v-for="([id, count, reps], index) in items" :key="`${selected}-${id}`" class="border border-white">
+          <div class="grid grid-cols-2 gap-px border-b border-white">
+            <div v-for="position in [0, 1]" :key="position" class="relative aspect-[1.5] bg-white/5">
+              <button v-if="attempt(id, position) < 3" class="w-full h-full cursor-zoom-in" :aria-label="`Enlarge ${ex[id][0]}, position ${position + 1}`" @click="openPhoto(id, position)">
+                <img class="w-full h-full object-contain" :src="photoURL(id, position)" :alt="`${ex[id][0]} — position ${position + 1}`" referrerpolicy="no-referrer" loading="lazy" @error="photoAttempts[`${id}-${position}`] = attempt(id, position) + 1" />
+              </button>
+              <div v-else class="h-full flex flex-col items-center justify-center p-3 text-center text-sm">
+                <span>Photo could not load.</span><a class="underline" :href="photoURLs(id, position)[0]" target="_blank" rel="noopener noreferrer">Open photo ↗</a>
+              </div>
+              <span class="absolute bottom-2 left-2 bg-black text-white px-2 text-xs pointer-events-none">0{{ position + 1 }}</span>
+            </div>
+          </div>
+          <div class="p-5">
+            <div class="flex justify-between gap-3 text-sm mb-2"><span>Exercise {{ index + 1 }}</span><span>{{ ex[id][1] }}</span></div>
+            <h3 class="text-2xl font-bold">{{ ex[id][0] }}</h3>
+            <p class="my-3"><strong class="text-xl">{{ count }} × {{ reps }}</strong> <span class="text-sm">Sets × reps</span></p>
+            <p class="mb-3">{{ ex[id][3] }}</p>
+            <a class="underline" :href="demoVideos[id]" target="_blank" rel="noopener noreferrer">Watch demo video ↗</a>
+            <div class="flex flex-wrap gap-2 my-4">
+              <button v-for="n in count" :key="n" :class="[buttonClass, record(selected, id).sets.includes(n - 1) ? 'bg-white text-black' : '']"
+                :aria-label="`${ex[id][0]} set ${n}`" :aria-pressed="record(selected, id).sets.includes(n - 1)" @click="toggleSet(id, n - 1)">{{ record(selected, id).sets.includes(n - 1) ? '✓' : n }}</button>
+              <button :class="buttonClass" @click="toggleAll(id, count)">{{ record(selected, id).sets.length === count ? 'Uncheck all' : 'Complete all' }}</button>
+            </div>
+            <label class="flex items-center gap-3">Weight (kg)
+              <input class="border border-white bg-black text-white px-2 py-1 w-24" type="number" min="0" max="999" step="0.25" inputmode="decimal" placeholder="—" :value="record(selected, id).weight" @input="setWeight(id, $event)" />
+            </label>
+          </div>
+        </article>
+      </div>
+    </section>
+    <div class="flex justify-end mt-5"><button :class="buttonClass" @click="resetWeek">Reset this week</button></div>
+    <aside class="border border-white p-5 mt-10">
+      <h2 class="text-3xl text-center mb-3">Training guidelines</h2>
+      <p class="mb-3">Warm up for 5–10 minutes and gradually increase the load before your working sets. Rest 2–3 minutes for compound exercises and 60–90 seconds for isolation exercises. Leave 2–3 reps in reserve (RIR 2–3). Increase the weight once you reach the top of the rep range on every set with good form.</p>
+      <p class="mb-3">If you are new to this program or struggling to recover, start with one fewer set per exercise. You do not need to force yourself to complete every planned set.</p>
+      <p>If you experience chest pain, unusual shortness of breath or dizziness, stop exercising and seek medical evaluation before resuming strenuous training.</p>
+    </aside>
+    <footer class="text-sm mt-5">Photos: <a class="underline" href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">Free Exercise DB</a> · Video demos from Muscle &amp; Strength and YouTube require internet access. Workout logs are saved in this browser.</footer>
+    <dialog ref="dialog" class="m-auto max-w-[94vw] max-h-[94vh] border border-white bg-black text-white p-5 backdrop:bg-black/80" @click="closeBackdrop">
+      <button :class="[buttonClass, 'block ml-auto mb-3']" @click="dialog?.close()">Close ✕</button>
+      <img v-if="largePhoto" :src="largePhoto.src" :alt="largePhoto.alt" class="max-w-[80vw] max-h-[70vh] object-contain" />
+      <p class="mt-3">{{ largePhoto?.alt }}</p>
+    </dialog>
+  </main>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { days, ex, demoVideos } from './plan';
+
+const buttonClass = 'cursor-pointer border border-white rounded-full px-4 py-1 transition-all duration-300 ease-in-out disabled:opacity-40 disabled:cursor-not-allowed';
+type Log = { sets: number[]; weight: string };
+type Week = Record<string, Log>;
+const selected = ref(2);
+const offset = ref(0);
+const storageOK = ref(true);
+const memory: Record<string, Week> = {};
+const data = ref<Week>({});
+const start = computed(() => {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() - (date.getDay() + 6) % 7 + offset.value * 7);
+  return date;
+});
+const storageKey = computed(() => {
+  const d = start.value;
+  return `train-v1-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+});
+const weekLabel = computed(() => {
+  const end = new Date(start.value);
+  end.setDate(end.getDate() + 6);
+  const fmt = (d: Date) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+  return `${fmt(start.value)} – ${fmt(end)}`;
+});
+function load() {
+  let raw: any = memory[storageKey.value] || {};
+  if (storageOK.value) {
+    try { raw = JSON.parse(localStorage.getItem(storageKey.value) || '{}'); }
+    catch { storageOK.value = false; }
+  }
+  const clean: Week = {};
+  days.forEach(([, , exercises], day) => exercises.forEach(([id, count]) => {
+    const value = raw?.[`${day}-${id}`];
+    if (!value || !Array.isArray(value.sets)) return;
+    clean[`${day}-${id}`] = {
+      sets: [...new Set<number>(value.sets.filter((n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < count))],
+      weight: value.weight !== '' && Number.isFinite(Number(value.weight)) && Number(value.weight) >= 0 && Number(value.weight) <= 999 ? String(value.weight) : '',
+    };
+  }));
+  data.value = clean;
+}
+function save() {
+  memory[storageKey.value] = structuredClone(JSON.parse(JSON.stringify(data.value)));
+  try { if (storageOK.value) localStorage.setItem(storageKey.value, JSON.stringify(data.value)); }
+  catch { storageOK.value = false; }
+}
+load();
+const items = computed(() => days[selected.value][2]);
+const record = (day: number, id: string): Log => data.value[`${day}-${id}`] || { sets: [], weight: '' };
+const total = (day: number) => days[day][2].reduce((sum, [, count]) => sum + count, 0);
+const done = (day: number) => days[day][2].reduce((sum, [id]) => sum + record(day, id).sets.length, 0);
+const weeklyTotal = days.reduce((sum, _, day) => sum + total(day), 0);
+const weeklyPercent = computed(() => Math.round(days.reduce((sum, _, day) => sum + done(day), 0) / weeklyTotal * 100));
+function update(id: string, log: Log) { data.value[`${selected.value}-${id}`] = log; save(); }
+function toggleSet(id: string, n: number) {
+  const log = record(selected.value, id);
+  update(id, { ...log, sets: log.sets.includes(n) ? log.sets.filter(s => s !== n) : [...log.sets, n] });
+}
+function toggleAll(id: string, count: number) {
+  const log = record(selected.value, id);
+  update(id, { ...log, sets: log.sets.length === count ? [] : Array.from({ length: count }, (_, i) => i) });
+}
+function setWeight(id: string, event: Event) {
+  const input = event.target as HTMLInputElement;
+  if (input.validity.valid) update(id, { ...record(selected.value, id), weight: input.value });
+}
+function changeWeek(delta: number) { offset.value += delta; load(); }
+function resetWeek() { if (confirm('Reset all saved weights and completed sets for this week?')) { data.value = {}; save(); } }
+
+const photoAttempts = ref<Record<string, number>>({});
+const attempt = (id: string, p: number) => photoAttempts.value[`${id}-${p}`] || 0;
+function photoURLs(id: string, p: number) {
+  const path = `${encodeURIComponent(ex[id][2])}/${p}.jpg`;
+  return [`https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${path}`, `https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/${path}`, `https://github.com/yuhonas/free-exercise-db/blob/main/exercises/${path}?raw=true`];
+}
+const photoURL = (id: string, p: number) => photoURLs(id, p)[attempt(id, p)];
+const dialog = ref<HTMLDialogElement>();
+const largePhoto = ref<{ src: string; alt: string }>();
+function openPhoto(id: string, p: number) {
+  largePhoto.value = { src: photoURL(id, p), alt: `${ex[id][0]} — position ${p + 1}` };
+  dialog.value?.showModal();
+}
+function closeBackdrop(event: MouseEvent) { if (event.target === dialog.value) dialog.value?.close(); }
+</script>
+
+<style scoped>
+progress { accent-color: white; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+</style>
