@@ -3,11 +3,15 @@
     <h1 class="text-3xl sm:text-5xl mb-5 font-bold">Workout Plan &amp; Tracker</h1>
     <p class="mb-5">Muscle-building plan · Wed–Sun / Rest Mon–Tue</p>
 
-    <div class="grid grid-cols-3 gap-3 border border-white p-5 mb-5">
-      <div><strong class="block text-3xl">5</strong><span class="text-sm">Training days / week</span></div>
-      <div><strong class="block text-3xl">{{ weeklyTotal }}</strong><span class="text-sm">Planned sets</span></div>
-      <div><strong class="block text-3xl">{{ weeklyPercent }}%</strong><span class="text-sm">Weekly progress</span></div>
-    </div>
+    <section class="border-y border-white/25 py-3 mb-6" aria-label="Weekly summary">
+      <div class="flex items-center justify-between gap-3 text-sm">
+        <span class="text-white/65">5 days / week · {{ weeklyTotal }} sets</span>
+        <span class="shrink-0"><strong>{{ weeklyPercent }}%</strong> this week</span>
+      </div>
+      <progress class="w-full h-1 mt-2 block" :value="weeklyPercent" max="100" aria-label="Weekly progress" />
+    </section>
+
+    <ProgressCalendar :weeks="history" :selected-date="selectedDate" @select="selectDate" />
 
     <nav class="flex items-center justify-between gap-3 mb-5" aria-label="Select week">
       <button :class="buttonClass" aria-label="Previous week" @click="changeWeek(-1)">‹</button>
@@ -87,6 +91,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { days, ex, demoVideos } from './plan';
+import ProgressCalendar from './ProgressCalendar.vue';
 
 const buttonClass = 'cursor-pointer border border-white rounded-full px-4 py-1 transition-all duration-300 ease-in-out disabled:opacity-40 disabled:cursor-not-allowed';
 type Log = { sets: number[]; weight: string };
@@ -96,6 +101,7 @@ const offset = ref(0);
 const storageOK = ref(true);
 const memory: Record<string, Week> = {};
 const data = ref<Week>({});
+const history = ref<Record<string, Week>>({});
 const start = computed(() => {
   const date = new Date();
   date.setHours(12, 0, 0, 0);
@@ -118,6 +124,10 @@ function load() {
     try { raw = JSON.parse(localStorage.getItem(storageKey.value) || '{}'); }
     catch { storageOK.value = false; }
   }
+  data.value = normalizeWeek(raw);
+  history.value[storageKey.value] = data.value;
+}
+function normalizeWeek(raw: any): Week {
   const clean: Week = {};
   days.forEach(([, , exercises], day) => exercises.forEach(([id, count]) => {
     const value = raw?.[`${day}-${id}`];
@@ -127,14 +137,38 @@ function load() {
       weight: value.weight !== '' && Number.isFinite(Number(value.weight)) && Number(value.weight) >= 0 && Number(value.weight) <= 999 ? String(value.weight) : '',
     };
   }));
-  data.value = clean;
+  return clean;
 }
 function save() {
+  history.value[storageKey.value] = data.value;
   memory[storageKey.value] = structuredClone(JSON.parse(JSON.stringify(data.value)));
   try { if (storageOK.value) localStorage.setItem(storageKey.value, JSON.stringify(data.value)); }
   catch { storageOK.value = false; }
 }
+try {
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i)!;
+    if (!/^train-v1-\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+    try { history.value[key] = normalizeWeek(JSON.parse(localStorage.getItem(key) || '{}')); }
+    catch { /* Ignore a damaged week while preserving other history. */ }
+  }
+} catch { storageOK.value = false; }
 load();
+const selectedDate = computed(() => {
+  const date = new Date(start.value);
+  date.setDate(date.getDate() + selected.value);
+  return date;
+});
+function selectDate(date: Date) {
+  const base = new Date();
+  base.setHours(12, 0, 0, 0);
+  base.setDate(base.getDate() - (base.getDay() + 6) % 7);
+  selected.value = (date.getDay() + 6) % 7;
+  // Calendar-day arithmetic avoids daylight-saving offsets between weeks.
+  const utc = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  offset.value = Math.round((utc(date) - utc(base) - selected.value * 86400000) / 604800000);
+  load();
+}
 const items = computed(() => days[selected.value][2]);
 const record = (day: number, id: string): Log => data.value[`${day}-${id}`] || { sets: [], weight: '' };
 const total = (day: number) => days[day][2].reduce((sum, [, count]) => sum + count, 0);
