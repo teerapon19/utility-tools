@@ -1,0 +1,9 @@
+---
+import "../../styles/global.css";
+import WorkoutLayout from "../../layouts/WorkoutLayout.astro";
+import ExerciseLibrary from "../../components/workout/ExerciseLibrary.vue";
+---
+
+<WorkoutLayout title="Exercise Library">
+  <ExerciseLibrary client:load />
+</WorkoutLayout>

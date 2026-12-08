@@ -4,6 +4,7 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-5">
       <p>Muscle-building plan · Rest {{ days.filter(day => !day[2].length).map(day => day[0]).join(" / ") }}</p>
       <button class="underline text-sm cursor-pointer min-h-11" aria-haspopup="dialog" @click="openSettings">Settings</button>
+      <a class="underline text-sm inline-flex items-center min-h-11" href="/workout/exercises">All exercises</a>
     </div>
 
     <section class="border-y border-white/25 py-3 mb-6" aria-label="Weekly summary">
@@ -118,7 +119,7 @@ import ProgressCalendar from './ProgressCalendar.vue';
 const buttonClass = 'cursor-pointer border border-white rounded-full px-4 py-1 transition-all duration-300 ease-in-out disabled:opacity-40 disabled:cursor-not-allowed';
 type Log = { sets: number[]; weight: string };
 type Week = Record<string, Log>;
-const selected = ref(2);
+const selected = ref((new Date().getDay() + 6) % 7);
 const offset = ref(0);
 const storageOK = ref(true);
 const memory: Record<string, Week> = {};

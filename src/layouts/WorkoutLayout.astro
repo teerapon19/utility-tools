@@ -1,5 +1,7 @@
 ---
 import DefaultNav from "../components/DefaultNav.astro";
+interface Props { title?: string; }
+const { title = "Workout Plan & Tracker" } = Astro.props;
 ---
 
 <!doctype html>
@@ -9,7 +11,7 @@ import DefaultNav from "../components/DefaultNav.astro";
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
-    <title>Utility tools | Workout Plan &amp; Tracker</title>
+    <title>Utility tools | {title}</title>
   </head>
   <body>
     <DefaultNav />
