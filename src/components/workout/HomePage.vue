@@ -88,9 +88,12 @@
                 :aria-label="`${ex[id][0]} set ${n}`" :aria-pressed="record(selected, id).sets.includes(n - 1)" @click="toggleSet(id, n - 1)">{{ record(selected, id).sets.includes(n - 1) ? '✓' : n }}</button>
               <button :class="buttonClass" @click="toggleAll(id, count)">{{ record(selected, id).sets.length === count ? 'Uncheck all' : 'Complete all' }}</button>
             </div>
-            <label class="flex items-center gap-3">Weight (kg)
-              <input class="border border-white bg-black text-white px-2 py-1 w-24" type="number" min="0" max="999" step="0.25" inputmode="decimal" placeholder="—" :value="record(selected, id).weight" @input="setWeight(id, $event)" />
-            </label>
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex min-w-0 items-center gap-2">Weight (kg)
+                <input class="border border-white bg-black text-white px-2 py-1 w-24 min-w-12 shrink" type="number" min="0" max="999" step="0.25" inputmode="decimal" placeholder="—" :value="record(selected, id).weight" @input="setWeight(id, $event)" />
+              </label>
+              <RestTimer :key="storageKey" :exercise="ex[id][0]" />
+            </div>
           </div>
         </article>
       </div>
@@ -112,6 +115,7 @@
 </template>
 
 <script setup lang="ts">
+import RestTimer from './RestTimer.vue';
 import { computed, ref } from 'vue';
 import { ex, demoVideos, weekdayNames, planForWeek, restDaysForWeek, validRestDays, type ScheduleChange } from './plan';
 import ProgressCalendar from './ProgressCalendar.vue';

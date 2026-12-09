@@ -41,6 +41,7 @@
           <h2 class="text-2xl font-bold mb-3">{{ exercise.name }}</h2>
           <p class="mb-3">{{ exercise.cue }}</p>
           <a :href="demoVideos[exercise.id]" target="_blank" rel="noopener noreferrer" class="inline-block underline py-2" :aria-label="`Watch ${exercise.name} demo (opens in new tab)`">Watch demo video ↗</a>
+          <div class="mt-4"><RestTimer :exercise="exercise.name" /></div>
         </div>
       </article>
     </div>
@@ -49,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import RestTimer from './RestTimer.vue';
 import { computed, ref } from 'vue';
 import { ex, demoVideos } from './plan';
 const exercises = Object.entries(ex).map(([id, [name, muscles, db, cue]]) => ({ id, name, muscles, db, cue }));
