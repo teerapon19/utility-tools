@@ -15,12 +15,13 @@
       <progress class="w-full h-1 mt-2 block" :value="weeklyPercent" max="100" aria-label="Weekly progress" />
     </section>
 
-    <dialog ref="settingsDialog" aria-labelledby="rest-settings-title" class="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto border border-white/30 bg-black text-white p-5 backdrop:bg-black/80" @click="closeSettingsBackdrop">
+    <dialog ref="settingsDialog" aria-labelledby="workout-settings-title" class="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto border border-white/30 bg-black text-white p-5 backdrop:bg-black/80" @click="closeSettingsBackdrop">
       <div class="flex items-center justify-between gap-3">
-        <h2 id="rest-settings-title" class="text-xl font-bold">Rest-day settings</h2>
+        <h2 id="workout-settings-title" class="text-xl font-bold">Workout settings</h2>
         <button :class="[buttonClass, 'min-h-11']" @click="settingsDialog?.close()">Close</button>
       </div>
-      <p class="text-sm text-white/65 mt-3">Choose two rest days. The five workouts fill the other days in order, Monday to Sunday. Changes start next week ({{ nextWeek }}); earlier weeks keep their schedule.</p>
+      <h3 class="mt-4 font-semibold">Rest days</h3>
+      <p class="text-sm text-white/65 mt-2">Choose two rest days. The five workouts fill the other days in order, Monday to Sunday. Changes start next week ({{ nextWeek }}); earlier weeks keep their schedule.</p>
       <fieldset class="flex flex-wrap gap-2 my-3">
         <legend class="sr-only">Choose two rest days</legend>
         <label v-for="(day, i) in weekdayNames" :key="day" class="flex items-center gap-2 border border-white/30 px-3 min-h-11 cursor-pointer">
@@ -32,6 +33,16 @@
         <button :class="buttonClass" @click="draftRestDays = [0, 1]">Monday &amp; Tuesday</button>
         <span class="text-sm text-white/65" role="status">{{ settingsStatus || `${draftRestDays.length}/2 rest days selected` }}</span>
       </div>
+      <section class="mt-5 border-t border-white/25 pt-4 text-sm">
+        <h3 class="text-base font-semibold">Workout history CSV</h3>
+        <p class="my-2 text-white/70">Export all weeks or import a previous export. Imported entries replace the sets and weight for matching exercises on the same day.</p>
+        <div class="flex flex-wrap gap-2">
+          <button :class="buttonClass" @click="downloadHistory">Export CSV</button>
+          <button :class="buttonClass" :disabled="importing" @click="csvInput?.click()">Import CSV</button>
+          <input ref="csvInput" type="file" accept=".csv,text/csv" hidden @change="readHistory" />
+        </div>
+        <p role="status" class="mt-2">{{ csvStatus }}</p>
+      </section>
     </dialog>
 
     <ProgressCalendar :schedules="schedules" :weeks="history" :selected-date="selectedDate" @select="selectDate" />
@@ -118,11 +129,11 @@
 import RestTimer from './RestTimer.vue';
 import { computed, ref } from 'vue';
 import { ex, demoVideos, weekdayNames, planForWeek, restDaysForWeek, validRestDays, type ScheduleChange } from './plan';
+import { exportHistory, importHistory, type Log, type Week } from './historyCsv';
 import ProgressCalendar from './ProgressCalendar.vue';
 
 const buttonClass = 'cursor-pointer border border-white rounded-full px-4 py-1 transition-all duration-300 ease-in-out disabled:opacity-40 disabled:cursor-not-allowed';
-type Log = { sets: number[]; weight: string };
-type Week = Record<string, Log>;
+
 const selected = ref((new Date().getDay() + 6) % 7);
 const offset = ref(0);
 const storageOK = ref(true);
@@ -179,7 +190,7 @@ const weekLabel = computed(() => {
   return `${fmt(start.value)} – ${fmt(end)}`;
 });
 function load() {
-  let raw: any = memory[storageKey.value] || {};
+  let raw: any = memory[storageKey.value] || history.value[storageKey.value] || {};
   if (storageOK.value) {
     try { raw = JSON.parse(localStorage.getItem(storageKey.value) || '{}'); }
     catch { storageOK.value = false; }
@@ -198,6 +209,51 @@ function normalizeWeek(raw: any, key: string): Week {
     };
   }));
   return clean;
+}
+const csvInput = ref<HTMLInputElement>();
+const csvStatus = ref('');
+const importing = ref(false);
+function downloadHistory() {
+  const url = URL.createObjectURL(new Blob([exportHistory(history.value)], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'workout-history.csv';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function readHistory(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  importing.value = true;
+  try {
+    const weeks = importHistory(await file.text(), schedules.value);
+    const mergedWeeks: Record<string, Week> = {};
+    let count = 0;
+    for (const [key, entries] of Object.entries(weeks)) {
+      let existing = history.value[key] || {};
+      if (storageOK.value) {
+        const stored = localStorage.getItem(key);
+        if (stored) existing = normalizeWeek(JSON.parse(stored), key);
+      }
+      mergedWeeks[key] = { ...existing, ...entries };
+      count += Object.keys(entries).length;
+    }
+    for (const [key, merged] of Object.entries(mergedWeeks)) {
+      if (storageOK.value) {
+        try { localStorage.setItem(key, JSON.stringify(merged)); }
+        catch { storageOK.value = false; }
+      }
+      history.value[key] = memory[key] = merged;
+      if (key === storageKey.value) data.value = merged;
+    }
+    csvStatus.value = `Imported ${count} exercise entries.` + (storageOK.value ? '' : ' Browser storage is unavailable. Keep your CSV for future visits.');
+  } catch (error) {
+    csvStatus.value = error instanceof Error ? error.message : 'Could not read the CSV file.';
+  } finally {
+    importing.value = false;
+    input.value = '';
+  }
 }
 function save() {
   history.value[storageKey.value] = data.value;
