@@ -10,7 +10,7 @@ export const ex: Record<string, string[]> ={
  lateral:['Dumbbell Lateral Raise','Side delts','Side_Lateral_Raise','Stand upright and raise your arms to shoulder height with a slight bend in your elbows.','lateral'],
  squat:['Barbell Squat','Quads · Glutes','Barbell_Squat','Brace your core and keep your knees tracking in the same direction as your toes.','squat'],
  rdl:['Romanian Deadlift','Hamstrings · Glutes','Romanian_Deadlift','Push your hips back with a slight knee bend and keep the bar close to your legs.','rdl'],
- legcurl:['Leg Curl','Hamstrings','Lying_Leg_Curls','Bend your knees to curl the pad toward your glutes without lifting your hips.','legcurl'],
+ legcurl:['Seated Leg Curl','Hamstrings','Seated_Leg_Curl','Keep your back against the seat and your thighs under the restraint. Curl the pad down and back, then return slowly.','legcurl'],
  calf:['Standing Dumbbell Calf Raise','Calves','Standing_Dumbbell_Calf_Raise','Hold dumbbells at your sides on a flat surface or stable platform. Raise your heels, hold for one second and lower slowly.','calf'],
  abs:['Leg Raises on Bench','Abs · Hip flexors','Flat_Bench_Lying_Leg_Raise','Keep your pelvis tucked, avoid arching your lower back and lower your legs only as far as you can control.','abs']};
 export const demoVideos: Record<string, string> ={
@@ -24,7 +24,7 @@ export const demoVideos: Record<string, string> ={
   "lateral": "https://www.muscleandstrength.com/exercises/dumbbell-lateral-raise.html",
   "squat": "https://cdn.muscleandstrength.com/exercises/squat.html",
   "rdl": "https://www.muscleandstrength.com/exercises/romanian-deadlift",
-  "legcurl": "https://cdn.muscleandstrength.com/exercises/leg-curl.html",
+  "legcurl": "https://www.muscleandstrength.com/exercises/seated-leg-curl.html",
   "calf": "https://www.youtube.com/watch?v=xzhX4SQEMvM",
   "abs": "https://www.muscleandstrength.com/exercises/lying-bench-leg-raise.html"
 };
